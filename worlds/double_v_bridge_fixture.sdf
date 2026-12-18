@@ -1,0 +1,320 @@
+<?xml version="1.0" ?>
+<!--
+  Minimal fixture for the gz_double_v_bridge plugin.
+
+  The model `bridge_test` loads `libpendarlab-gz_double_v_bridge.so` as
+  `pendarlab::plugin::gz::DoubleVBridge`. It converts gz::msgs::Double_V
+  commands from `/bridge_test/command/raw_actuators` into
+
+    * `/bridge_test/command/motor_speed` (gz.msgs.Actuators), consumed by four
+      gz::sim::systems::MulticopterMotorModel instances (one per rotor), and
+    * `/model/bridge_test/servo_0` and `/model/bridge_test/servo_1`
+      (gz.msgs.Double), consumed by two
+      gz::sim::systems::JointPositionController instances.
+
+  The plugin configuration is deliberately not the identity configuration:
+  per-channel scales and offsets differ and `vel_cmd_map` is permuted, so a
+  wrong channel-to-slot mapping produces visibly different numbers. Publishing
+
+    gz topic -t /bridge_test/command/raw_actuators -m gz.msgs.Double_V \
+      -p 'data: [0.1, 0.2, 0.3, 0.4]'
+
+  gives scaled channels [100, 401, 902, 1603] and therefore
+
+    Actuators.velocity = [902, 100, 1603, 401]
+    Double on servo_0  = 401
+    Double on servo_1  = 1603
+
+  See ../README.md for the full procedure.
+-->
+<sdf version="1.9">
+  <world name="double_v_bridge_fixture">
+    <gravity>0 0 0</gravity>
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin
+      filename="gz-sim-physics-system"
+      name="gz::sim::systems::Physics"/>
+    <plugin
+      filename="gz-sim-user-commands-system"
+      name="gz::sim::systems::UserCommands"/>
+    <plugin
+      filename="gz-sim-scene-broadcaster-system"
+      name="gz::sim::systems::SceneBroadcaster"/>
+
+    <model name="bridge_test">
+      <!-- The component under test. -->
+      <plugin
+        filename="libpendarlab-gz_double_v_bridge.so"
+        name="pendarlab::plugin::gz::DoubleVBridge">
+        <input_subtopic>command/raw_actuators</input_subtopic>
+        <output_subtopic>command/motor_speed</output_subtopic>
+        <scale>1000 2000 3000 4000</scale>
+        <offset>0 1 2 3</offset>
+        <vel_cmd_map>2 0 3 1</vel_cmd_map>
+        <pos_cmd_map>1 3</pos_cmd_map>
+      </plugin>
+
+      <link name="base_link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia>
+            <ixx>0.1</ixx>
+            <iyy>0.1</iyy>
+            <izz>0.1</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+
+      <!-- Actuators.velocity consumers: four rotor motors. -->
+      <link name="rotor_0">
+        <inertial>
+          <mass>0.005</mass>
+          <inertia>
+            <ixx>1e-05</ixx>
+            <iyy>1e-05</iyy>
+            <izz>1e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="rotor_0_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>rotor_0</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-multicopter-motor-model-system"
+        name="gz::sim::systems::MulticopterMotorModel">
+        <jointName>rotor_0_joint</jointName>
+        <linkName>rotor_0</linkName>
+        <turningDirection>ccw</turningDirection>
+        <motorType>velocity</motorType>
+        <actuator_number>0</actuator_number>
+        <commandSubTopic>command/motor_speed</commandSubTopic>
+        <maxRotVelocity>10000</maxRotVelocity>
+        <motorConstant>0</motorConstant>
+        <momentConstant>0</momentConstant>
+        <rotorDragCoefficient>0</rotorDragCoefficient>
+        <rollingMomentCoefficient>0</rollingMomentCoefficient>
+        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      </plugin>
+
+      <link name="rotor_1">
+        <inertial>
+          <mass>0.005</mass>
+          <inertia>
+            <ixx>1e-05</ixx>
+            <iyy>1e-05</iyy>
+            <izz>1e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="rotor_1_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>rotor_1</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-multicopter-motor-model-system"
+        name="gz::sim::systems::MulticopterMotorModel">
+        <jointName>rotor_1_joint</jointName>
+        <linkName>rotor_1</linkName>
+        <turningDirection>ccw</turningDirection>
+        <motorType>velocity</motorType>
+        <actuator_number>1</actuator_number>
+        <commandSubTopic>command/motor_speed</commandSubTopic>
+        <maxRotVelocity>10000</maxRotVelocity>
+        <motorConstant>0</motorConstant>
+        <momentConstant>0</momentConstant>
+        <rotorDragCoefficient>0</rotorDragCoefficient>
+        <rollingMomentCoefficient>0</rollingMomentCoefficient>
+        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      </plugin>
+
+      <link name="rotor_2">
+        <inertial>
+          <mass>0.005</mass>
+          <inertia>
+            <ixx>1e-05</ixx>
+            <iyy>1e-05</iyy>
+            <izz>1e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="rotor_2_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>rotor_2</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-multicopter-motor-model-system"
+        name="gz::sim::systems::MulticopterMotorModel">
+        <jointName>rotor_2_joint</jointName>
+        <linkName>rotor_2</linkName>
+        <turningDirection>ccw</turningDirection>
+        <motorType>velocity</motorType>
+        <actuator_number>2</actuator_number>
+        <commandSubTopic>command/motor_speed</commandSubTopic>
+        <maxRotVelocity>10000</maxRotVelocity>
+        <motorConstant>0</motorConstant>
+        <momentConstant>0</momentConstant>
+        <rotorDragCoefficient>0</rotorDragCoefficient>
+        <rollingMomentCoefficient>0</rollingMomentCoefficient>
+        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      </plugin>
+
+      <link name="rotor_3">
+        <inertial>
+          <mass>0.005</mass>
+          <inertia>
+            <ixx>1e-05</ixx>
+            <iyy>1e-05</iyy>
+            <izz>1e-05</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="rotor_3_joint" type="revolute">
+        <parent>base_link</parent>
+        <child>rotor_3</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-multicopter-motor-model-system"
+        name="gz::sim::systems::MulticopterMotorModel">
+        <jointName>rotor_3_joint</jointName>
+        <linkName>rotor_3</linkName>
+        <turningDirection>ccw</turningDirection>
+        <motorType>velocity</motorType>
+        <actuator_number>3</actuator_number>
+        <commandSubTopic>command/motor_speed</commandSubTopic>
+        <maxRotVelocity>10000</maxRotVelocity>
+        <motorConstant>0</motorConstant>
+        <momentConstant>0</momentConstant>
+        <rotorDragCoefficient>0</rotorDragCoefficient>
+        <rollingMomentCoefficient>0</rollingMomentCoefficient>
+        <rotorVelocitySlowdownSim>10</rotorVelocitySlowdownSim>
+      </plugin>
+
+      <!-- gz.msgs.Double consumers: two position-controlled joints. -->
+      <link name="servo_link_0">
+        <inertial>
+          <mass>0.05</mass>
+          <inertia>
+            <ixx>1e-04</ixx>
+            <iyy>1e-04</iyy>
+            <izz>1e-04</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="servo_joint_0" type="revolute">
+        <parent>base_link</parent>
+        <child>servo_link_0</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-joint-position-controller-system"
+        name="gz::sim::systems::JointPositionController">
+        <joint_name>servo_joint_0</joint_name>
+        <sub_topic>servo_0</sub_topic>
+        <p_gain>1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <cmd_max>0.5</cmd_max>
+        <cmd_min>-0.5</cmd_min>
+      </plugin>
+
+      <link name="servo_link_1">
+        <inertial>
+          <mass>0.05</mass>
+          <inertia>
+            <ixx>1e-04</ixx>
+            <iyy>1e-04</iyy>
+            <izz>1e-04</izz>
+            <ixy>0</ixy>
+            <ixz>0</ixz>
+            <iyz>0</iyz>
+          </inertia>
+        </inertial>
+      </link>
+      <joint name="servo_joint_1" type="revolute">
+        <parent>base_link</parent>
+        <child>servo_link_1</child>
+        <axis>
+          <xyz>0 0 1</xyz>
+          <limit>
+            <lower>-1e16</lower>
+            <upper>1e16</upper>
+          </limit>
+        </axis>
+      </joint>
+      <plugin
+        filename="gz-sim-joint-position-controller-system"
+        name="gz::sim::systems::JointPositionController">
+        <joint_name>servo_joint_1</joint_name>
+        <sub_topic>servo_1</sub_topic>
+        <p_gain>1</p_gain>
+        <i_gain>0</i_gain>
+        <d_gain>0</d_gain>
+        <cmd_max>0.5</cmd_max>
+        <cmd_min>-0.5</cmd_min>
+      </plugin>
+
+      <!-- Exposes rotor and servo joint velocities for inspection. -->
+      <plugin
+        filename="gz-sim-joint-state-publisher-system"
+        name="gz::sim::systems::JointStatePublisher"/>
+    </model>
+  </world>
+</sdf>
