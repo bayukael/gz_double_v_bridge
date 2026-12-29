@@ -254,3 +254,7 @@ The edge-case world is exercised the same way, with `edge_model` as the model na
 ## Origin
 
 This repository is a standalone rewrite of a Double_V-to-actuator converter used in an internal simulation setup. It targets Gazebo Harmonic, keeps one name for the repository, library and plugin, and does not depend on that internal setup at build or run time.
+
+## License
+
+This repository is released under the BSD 3-Clause License (SPDX: `BSD-3-Clause`). The full terms are in [`LICENSE`](./LICENSE).
